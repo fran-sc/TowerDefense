@@ -60,6 +60,20 @@ public class HeroData : NetworkBehaviour
     /// <summary>HeroDeathFX lo lee para mostrar el countdown correcto.</summary>
     public float RespawnDelay => respawnDelay;
 
+    // ─────────────────────────────────────────────────────────────
+    // Posición de spawn — asignada por TeamSpawner al crear el héroe.
+    // Se usa para reposicionar al héroe al respawnear.
+    // No es NetworkVariable porque solo el servidor la necesita
+    // y la envía al owner via ClientRpc al respawnear.
+    // ─────────────────────────────────────────────────────────────
+    private Vector3 _spawnPosition;
+
+    /// <summary>
+    /// TeamSpawner llama este método al crear el héroe para guardar
+    /// la posición donde debe volver al respawnear.
+    /// </summary>
+    public void SetSpawnPosition(Vector3 pos) => _spawnPosition = pos;
+
     [Header("Progresión")]
     [Tooltip("XP acumulado necesario para alcanzar cada nivel. Índice = nivel.")]
     [SerializeField] private int[] xpThresholds = { 0, 100, 250, 450, 700 };
@@ -239,8 +253,9 @@ public class HeroData : NetworkBehaviour
         IsAlive.Value = true;
 
         // Notificar al owner para que se reposicione en su base.
+        // Enviamos la posición guardada por TeamSpawner al crear el héroe.
         // ClientRpc llega a todos, pero filtramos por IsOwner dentro.
-        RespawnClientRpc();
+        RespawnClientRpc(_spawnPosition);
     }
 
     // ═════════════════════════════════════════════════════════════
@@ -253,14 +268,19 @@ public class HeroData : NetworkBehaviour
     /// cómo el héroe vuelve a aparecer (via IsAlive.OnValueChanged).
     /// </summary>
     [ClientRpc]
-    private void RespawnClientRpc()
+    private void RespawnClientRpc(Vector3 spawnPos)
     {
         // Solo el owner del héroe ejecuta la reposición.
-        // Los demás clientes ya verán el cambio por IsAlive.OnValueChanged.
+        // Los demás clientes ya verán el cambio por IsAlive.OnValueChanged
+        // + la posición se replica via ClientNetworkTransform.
         if (!IsOwner) return;
 
-        // TODO Día 4: mover al transform del spawn point del equipo
-        Debug.Log("[HeroData] Respawn — de vuelta en la base.");
+        // Teletransportar al punto de spawn original.
+        // ClientNetworkTransform replicará esta posición al servidor y
+        // de ahí a los demás clientes automáticamente.
+        transform.position = spawnPos;
+
+        Debug.Log($"[HeroData] Respawn en {spawnPos}");
     }
 
     // ═════════════════════════════════════════════════════════════

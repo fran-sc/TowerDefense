@@ -183,7 +183,9 @@ public class TeamSpawner : NetworkBehaviour
         //   → Netcode lo replica a todos los clientes
         //   → OnTeamChanged() se dispara en cada cliente
         //   → El héroe se colorea rojo (A) o azul (B) en todos los PCs
-        heroInstance.GetComponent<HeroData>().Team.Value = team;
+        HeroData heroData = heroInstance.GetComponent<HeroData>();
+        heroData.Team.Value = team;
+        heroData.SetSpawnPosition(spawnPt.position);
 
         Debug.Log($"[TeamSpawner] ClientId {clientId} → Equipo {(team == 0 ? "A" : "B")} en {spawnPt.name}");
     }
